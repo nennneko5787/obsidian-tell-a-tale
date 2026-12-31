@@ -1,4 +1,16 @@
-# Tell-A-Tale
+# Tell-A-Tale (BEATiCA Fork)
+
+> **BEATiCA fork** of [BrunoJalesSousa/obsidian-tell-a-tale](https://github.com/BrunoJalesSousa/obsidian-tell-a-tale).
+> Changes over upstream 1.0.8:
+> - Unicode-safe character IDs (Japanese/non-ASCII filenames work; IDs are NFC-normalized, lowercased, whitespace → `-`, punctuation preserved).
+> - `displayName` is used as the shown name when present (falls back to `name`, then filename); `name`, `displayName`, filename and `aliases` are all matched for callout metadata.
+> - Character-looking notes in excluded folders are ignored (e.g. set `Excluded folders` to `テンプレート`).
+> - Named CSS colors and short hex colors are normalized so per-character background tints work (e.g. `white` → `#ffffff`).
+> - Editing a block keeps its existing custom title/label when the speaker is unchanged.
+> - Regex escaping for character IDs in source matching.
+>
+> Plugin ID: `tell-a-tale-beattica` (installed in `.obsidian/plugins/tell-a-tale-beattica/`).
+> Build with `npm install && npm run build`, then copy `main.js`, `styles.css`, and `manifest.json` to the vault plugin folder.
 
 An Obsidian plugin for storytelling — write dialogue, monologue, narration, and scene direction with structured, visually distinct blocks. The objective was to put together a way to speedup dialogue construction while keeping it visually telling in a way that resembles visual novels.
 
@@ -45,7 +57,7 @@ color: "#e06c75"
 ---
 ```
 
-The character's **ID** is derived automatically from the filename (lowercased, spaces become dashes). A file named `Lord Valen.md` gets the ID `lord-valen`.
+The character's **ID** is derived automatically from the filename (lowercased, spaces become dashes; Unicode characters are preserved). A file named `Lord Valen.md` gets the ID `lord-valen`; a file named `初夢メル.md` gets the ID `初夢メル`. You can also add `displayName` (shown name in this fork) and `aliases` (matched against callout metadata).
 
 You can change the tag Tell-A-Tale looks for in **Settings → Tell-A-Tale → Character tag**.
 

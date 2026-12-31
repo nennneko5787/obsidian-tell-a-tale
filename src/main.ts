@@ -3,7 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { TellATaleSettings, DEFAULT_SETTINGS } from "./settings";
 import { TellATaleSettingTab } from "./settingsTab";
 import { insertBlock } from "./editor/insertBlock";
-import { getVaultCharacters } from "./editor/characters";
+import { getVaultCharacters, findCharacter } from "./editor/characters";
 import {
   findBlockLocation,
   getBlockContent,
@@ -140,7 +140,12 @@ export default class TellATalePlugin extends Plugin {
   }
 
   getVaultCharacters(): Character[] {
-    return getVaultCharacters(this.app, this.settings.characterTag, this.settings.avatarProperty);
+    return getVaultCharacters(
+      this.app,
+      this.settings.characterTag,
+      this.settings.avatarProperty,
+      this.settings.excludeFolders
+    );
   }
 
   private processCallouts(
@@ -163,7 +168,7 @@ export default class TellATalePlugin extends Plugin {
 
       const calloutType = callout.dataset.callout!;
       const charId = callout.dataset.calloutMetadata;
-      const char = chars.find((c) => c.id === charId) ?? null;
+      const char = findCharacter(chars, charId);
       if (char) {
         callout.setCssProps({ "--tat-char-color": char.color, "--tat-char-bg": char.color + "18" });
       }
@@ -224,8 +229,9 @@ export default class TellATalePlugin extends Plugin {
 
           // Cast change stores its data in the title, not the body
           const isCast = calloutType === "tat-cast";
+          const currentTitle = isCast ? "" : getBlockTitle(lines, loc);
           const currentContent = isCast
-            ? getBlockTitle(lines, loc)
+            ? currentTitle
             : getBlockContent(lines, loc);
           const editChars = CHAR_TYPES.has(calloutType) ? chars : [];
 
@@ -233,9 +239,13 @@ export default class TellATalePlugin extends Plugin {
             this.app, currentContent, char, editChars, calloutType,
             (newContent, newChar) => {
               void (async () => {
+                const keptTitle =
+                  !isCast && currentTitle && (newChar?.id ?? "") === (char?.id ?? "")
+                    ? currentTitle
+                    : undefined;
                 const newLines = isCast
                   ? [`${loc.prefix} [!tat-cast] ${newContent}`, `${loc.prefix} `]
-                  : buildBlockLines(loc.prefix, calloutType, newChar, newContent);
+                  : buildBlockLines(loc.prefix, calloutType, newChar, newContent, keptTitle);
                 await replaceBlockInFile(this.app, ctx.sourcePath, loc, newLines);
               })();
             }

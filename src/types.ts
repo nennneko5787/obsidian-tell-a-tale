@@ -4,6 +4,7 @@ export interface Character {
   color: string;
   noteLink?: string;
   avatarPath?: string;
+  aliases?: string[];
 }
 
 export type BlockType =

@@ -1,12 +1,116 @@
 import { App, getAllTags, TFile } from "obsidian";
 import { Character } from "../types";
 
-export function getVaultCharacters(app: App, characterTag: string, avatarProperty = "avatar"): Character[] {
+export function nfc(value: string): string {
+  return value.normalize("NFC");
+}
+
+export function normalizeCharacterKey(value: string): string {
+  return nfc(value).trim().toLocaleLowerCase().replace(/\s+/g, " ");
+}
+
+/** Character ID derived from the note filename. Keeps Unicode (e.g. Japanese names). */
+export function makeCharacterId(basename: string): string {
+  return nfc(basename).trim().toLowerCase().replace(/\s+/g, "-");
+}
+
+function parseExcludedFolders(value: string): string[] {
+  return value
+    .split(/[\n,]+/)
+    .map((folder) => nfc(folder).trim().replace(/^\/+|\/+$/g, ""))
+    .filter(Boolean);
+}
+
+function isInExcludedFolder(filePath: string, folders: string[]): boolean {
+  const path = nfc(filePath);
+  return folders.some((folder) => path === folder || path.startsWith(`${folder}/`));
+}
+
+function extractAliases(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((v): v is string => typeof v === "string");
+  }
+  if (typeof value === "string") {
+    return value.split(",");
+  }
+  return [];
+}
+
+const NAMED_COLORS: Record<string, string> = {
+  white: "#ffffff",
+  black: "#000000",
+  red: "#ff0000",
+  green: "#008000",
+  blue: "#0000ff",
+  yellow: "#ffff00",
+  orange: "#ffa500",
+  purple: "#800080",
+  pink: "#ffc0cb",
+  gray: "#808080",
+  grey: "#808080",
+  aqua: "#00ffff",
+  cyan: "#00ffff",
+  aquamarine: "#7fffd4",
+  hotpink: "#ff69b4",
+  gold: "#ffd700",
+};
+
+function normalizeColor(value: string | undefined, fallbackName: string): string {
+  if (typeof value === "string") {
+    const v = value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) return v;
+    if (/^#[0-9a-fA-F]{3}$/.test(v)) {
+      return `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`;
+    }
+    if (/^#[0-9a-fA-F]{8}$/.test(v)) return v.slice(0, 7);
+    const named = NAMED_COLORS[v.toLowerCase()];
+    if (named) return named;
+  }
+  return generateColor(fallbackName);
+}
+
+export function findCharacter(characters: Character[], key: string | undefined | null): Character | null {
+  if (!key) return null;
+  let raw = nfc(key).trim();
+  if (!raw) return null;
+
+  const wiki = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/.exec(raw);
+  if (wiki) raw = wiki[1].trim();
+
+  const target = normalizeCharacterKey(raw);
+  const slugTarget = makeCharacterId(raw);
+
+  for (const char of characters) {
+    if (normalizeCharacterKey(char.id) === target) return char;
+    if (normalizeCharacterKey(char.name) === target) return char;
+    if (slugTarget && makeCharacterId(char.id) === slugTarget) return char;
+    if (
+      char.aliases?.some(
+        (alias) =>
+          normalizeCharacterKey(alias) === target ||
+          (slugTarget && makeCharacterId(alias) === slugTarget)
+      )
+    ) {
+      return char;
+    }
+  }
+
+  return null;
+}
+
+export function getVaultCharacters(
+  app: App,
+  characterTag: string,
+  avatarProperty = "avatar",
+  excludeFolders = ""
+): Character[] {
   const tag = characterTag.startsWith("#") ? characterTag : `#${characterTag}`;
+  const excluded = parseExcludedFolders(excludeFolders);
 
   return app.vault
     .getMarkdownFiles()
     .filter((file) => {
+      if (isInExcludedFolder(file.path, excluded)) return false;
       const cache = app.metadataCache.getFileCache(file);
       if (!cache) return false;
       const tags: string[] = getAllTags(cache) ?? [];
@@ -15,13 +119,26 @@ export function getVaultCharacters(app: App, characterTag: string, avatarPropert
     .map((file) => {
       const cache = app.metadataCache.getFileCache(file);
       const fm = cache?.frontmatter ?? {};
-      const name = typeof fm.name === "string" ? fm.name : file.basename;
-      const color =
-        typeof fm.color === "string" ? fm.color : generateColor(file.basename);
-      const id = file.basename
-        .toLowerCase()
-        .replace(/\s+/g, "-")
-        .replace(/[^a-z0-9-]/g, "");
+
+      const base = nfc(file.basename).trim();
+      const fmName = typeof fm.name === "string" ? fm.name.trim() : "";
+      const displayName = typeof fm.displayName === "string" ? fm.displayName.trim() : "";
+      const name = displayName || fmName || base;
+
+      const rawColor = typeof fm.color === "string" ? fm.color : undefined;
+      const color = normalizeColor(rawColor, base);
+
+      const id = makeCharacterId(base);
+
+      const aliases = new Set<string>();
+      const addAlias = (value: string) => {
+        const trimmed = nfc(value).trim();
+        if (trimmed) aliases.add(trimmed);
+      };
+      addAlias(base);
+      addAlias(fmName);
+      addAlias(displayName);
+      extractAliases(fm.aliases).forEach(addAlias);
 
       // 1. The first embedded image whose filename starts with "tat-avatar-" (the original behaviour, and it
       //    always wins, so an avatar that shows today never changes).
@@ -31,7 +148,14 @@ export function getVaultCharacters(app: App, characterTag: string, avatarPropert
         resolveAvatarProperty(app, file, avatarProperty ? fm[avatarProperty] : undefined);
       const avatarPath = avatarFile?.path;
 
-      return { id, name, color, noteLink: `[[${file.basename}]]`, avatarPath };
+      return {
+        id,
+        name,
+        color,
+        noteLink: `[[${file.basename}]]`,
+        avatarPath,
+        aliases: Array.from(aliases),
+      };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }

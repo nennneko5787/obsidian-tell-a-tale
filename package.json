@@ -1,12 +1,12 @@
 {
-  "name": "tell-a-tale",
-  "version": "1.0.0",
-  "description": "Storytelling plugin for Obsidian — dialogue, narration, and scene direction",
+  "name": "tell-a-tale-beattica",
+  "version": "1.1.0",
+  "description": "BEATiCA fork of Tell-A-Tale for Obsidian — dialogue, narration, and scene direction",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "deploy": "npm run build && cp main.js styles.css manifest.json /home/jales/Documents/ProjectX/.obsidian/plugins/tell-a-tale/"
+    "deploy": "npm run build && mkdir -p /home/nennneko5787/Obsidian/BEATiCA/.obsidian/plugins/tell-a-tale-beattica && cp main.js styles.css manifest.json /home/nennneko5787/Obsidian/BEATiCA/.obsidian/plugins/tell-a-tale-beattica/"
   },
   "devDependencies": {
     "@types/node": "^16.11.6",

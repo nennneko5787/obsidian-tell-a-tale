@@ -6,10 +6,15 @@ export interface TellATaleSettings {
    * "tat-avatar-" embed. Empty = embeds only (the default for installs that predate this setting).
    */
   avatarProperty: string;
+  /**
+   * Folders to ignore when discovering characters (comma/newline separated, vault-relative).
+   */
+  excludeFolders: string;
 }
 
 export const DEFAULT_SETTINGS: TellATaleSettings = {
   characterTag: "dialogue-character",
   showAvatars: true,
   avatarProperty: "avatar",
+  excludeFolders: "",
 };

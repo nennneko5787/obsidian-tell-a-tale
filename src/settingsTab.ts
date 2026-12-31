@@ -35,6 +35,22 @@ export class TellATaleSettingTab extends PluginSettingTab {
         btn.setButtonText("Reload").onClick(() => { this.display(); })
       );
 
+    new Setting(containerEl)
+      .setName("Excluded folders")
+      .setDesc(
+        "Folders to ignore when discovering characters, comma- or newline-separated " +
+        "(e.g. テンプレート). Files inside these folders are never treated as characters."
+      )
+      .addText((text) =>
+        text
+          .setPlaceholder("テンプレート")
+          .setValue(this.plugin.settings.excludeFolders)
+          .onChange((value) => {
+            this.plugin.settings.excludeFolders = value.trim();
+            void this.plugin.saveSettings();
+          })
+      );
+
     // ── Character chips ───────────────────────────────────────────────────────
     const chars = this.plugin.getVaultCharacters();
 

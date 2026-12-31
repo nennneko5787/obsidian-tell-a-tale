@@ -22,9 +22,10 @@ export async function findBlockLocation(
 
   const lines = (await app.vault.read(file)).split("\n");
 
-  const pattern = charId
-    ? new RegExp(`^(>+)\\s*\\[!${calloutType}\\|${charId}\\]`, "i")
-    : new RegExp(`^(>+)\\s*\\[!${calloutType}\\]`, "i");
+  // Escape regex metacharacters when matching metadata (Japanese names may contain punctuation).
+  const escapedType = calloutType.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const idPart = charId ? `\\|${charId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}` : "";
+  const pattern = new RegExp(`^(>+)\\s*\\[!${escapedType}${idPart}\\]`, "i");
 
   let count = 0;
   const limit = Math.min(lineEnd, lines.length - 1);
@@ -81,11 +82,12 @@ export function buildBlockLines(
   prefix: string,
   calloutType: string,
   char: Character | null,
-  content: string
+  content: string,
+  titleOverride?: string
 ): string[] {
-  const header = char
-    ? `${prefix} [!${calloutType}|${char.id}] ${char.name}`
-    : `${prefix} [!${calloutType}]`;
+  const title = titleOverride !== undefined ? titleOverride : (char ? char.name : "");
+  const headerBase = char ? `${prefix} [!${calloutType}|${char.id}]` : `${prefix} [!${calloutType}]`;
+  const header = title ? `${headerBase} ${title}` : headerBase;
   const body = content
     .split("\n")
     .map((l) => `${prefix} ${l}`);
