@@ -4,7 +4,7 @@
 > Changes over upstream 1.0.8:
 > - Unicode-safe character IDs (Japanese/non-ASCII filenames work; IDs are NFC-normalized, lowercased, whitespace → `-`, punctuation preserved).
 > - `displayName` is used as the shown name when present (falls back to `name`, then filename); `name`, `displayName`, filename and `aliases` are all matched for callout metadata.
-> - Character-looking notes in excluded folders are ignored (e.g. set `Excluded folders` to `テンプレート`).
+> - Character-looking notes in excluded folders are ignored (default: `テンプレート`).
 > - Named CSS colors and short hex colors are normalized so per-character background tints work (e.g. `white` → `#ffffff`).
 > - Editing a block keeps its existing custom title/label when the speaker is unchanged.
 > - Regex escaping for character IDs in source matching.

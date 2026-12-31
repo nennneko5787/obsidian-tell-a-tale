@@ -16,5 +16,5 @@ export const DEFAULT_SETTINGS: TellATaleSettings = {
   characterTag: "dialogue-character",
   showAvatars: true,
   avatarProperty: "avatar",
-  excludeFolders: "",
+  excludeFolders: "テンプレート",
 };
